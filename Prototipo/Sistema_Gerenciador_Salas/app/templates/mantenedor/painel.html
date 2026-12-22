@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Mantenedor — Credenciais e Semestre{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <div class="card">
+    <h3>Atribuir Credenciais (RF-02 e RF-06)</h3>
+    <p class="muted">O Mantenedor cria ou atualiza credenciais de acesso para Coordenadores e Professores.</p>
+    <form method="post">
+      <div class="form-row">
+        <label for="acao">Papel</label>
+        <select id="acao" name="acao">
+          <option value="credencial_coordenador">Coordenador (RF-02)</option>
+          <option value="credencial_professor">Professor (RF-06)</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="username">Nome de usuário</label>
+        <input id="username" name="username" type="text" required placeholder="ex.: prof.maria">
+      </div>
+      <div class="form-row">
+        <label for="nome">Nome completo</label>
+        <input id="nome" name="nome" type="text" required placeholder="ex.: Prof. Maria Helena">
+      </div>
+      <div class="form-row">
+        <label for="senha">Senha</label>
+        <input id="senha" name="senha" type="password" required>
+      </div>
+      <button type="submit" class="btn">Salvar credencial</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Quantidade de Monitores por Semestre (RF-10)</h3>
+    <p class="muted">Monitores ativos cadastrados no sistema atualmente: <strong>{{ total_monitores_ativos }}</strong>.</p>
+    <form method="post">
+      <input type="hidden" name="acao" value="qtd_monitores">
+      <div class="form-row">
+        <label for="semestre">Semestre</label>
+        <input id="semestre" name="semestre" type="text" required value="2026.4" placeholder="ex.: 2026.4">
+      </div>
+      <div class="form-row">
+        <label for="qtd_monitores">Quantidade planejada de monitores</label>
+        <input id="qtd_monitores" name="qtd_monitores" type="number" min="0" required value="6">
+      </div>
+      <button type="submit" class="btn">Registrar quantidade</button>
+    </form>
+
+    <h4 style="margin-top:1.2rem;">Planejamento por Semestre</h4>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Semestre</th><th>Qtd. Monitores</th><th>Atualizado em</th></tr>
+        </thead>
+        <tbody>
+          {% for c in configs %}
+            <tr>
+              <td><strong>{{ c.semestre }}</strong></td>
+              <td>{{ c.qtd_monitores }}</td>
+              <td class="muted">{{ c.atualizado_em }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Coordenadores e Professores Cadastrados</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Usuário</th><th>Nome</th><th>Papel</th><th>Status</th><th>Criado em</th></tr>
+      </thead>
+      <tbody>
+        {% for u in usuarios %}
+          <tr>
+            <td><code>{{ u.username }}</code></td>
+            <td>{{ u.nome }}</td>
+            <td><span class="badge badge-info">{{ u.papel }}</span></td>
+            <td>{% if u.ativo %}<span class="badge badge-success">Ativo</span>{% else %}<span class="badge badge-muted">Inativo</span>{% endif %}</td>
+            <td class="muted">{{ u.criado_em }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

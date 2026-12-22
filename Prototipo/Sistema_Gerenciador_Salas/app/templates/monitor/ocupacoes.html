@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Monitor — Ocupações e Máquina de Estados (RF-17 / SD-01){% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Registrar Professor Não Alocado / Ocupação Extra (RF-17 / SD-01)</h2>
+  <p class="muted">
+    Implementa a Máquina de Estados de <strong>Ocupacao</strong> (P3 Seção 5, Figura 6):
+    <code>EmAnalise → RegistradaOcupada | Recusada | Cancelada | FalhaNoRegistro → Encerrada</code>.
+    Intervalos seguem fim exclusivo <code>[início, fim)</code> (HU-11/CA3).
+  </p>
+
+  {% if not turno_aberto %}
+    <div class="alert alert-warning">
+      Abra o seu turno em <a href="{{ url_for('monitor.turno') }}">Turno e Kits</a> para registrar ocupações.
+    </div>
+  {% else %}
+    <form method="post">
+      <input type="hidden" name="acao" value="solicitar">
+      <div class="form-inline">
+        <div>
+          <label for="professor">Professor</label>
+          <input id="professor" name="professor" type="text" required placeholder="ex.: Prof. X">
+        </div>
+        <div>
+          <label for="sala_id">Sala do setor</label>
+          <select id="sala_id" name="sala_id" required>
+            {% for s in salas %}
+              <option value="{{ s.id }}">{{ s.identificador }} ({{ s.status }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="dia_semana">Dia (p/ validar cronograma)</label>
+          <select id="dia_semana" name="dia_semana">
+            {% for d in dias_semana %}
+              <option value="{{ d }}" {% if d == 'Quarta' %}selected{% endif %}>{{ d }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="horario_inicio">Início</label>
+          <input id="horario_inicio" name="horario_inicio" type="time" required value="14:00">
+        </div>
+        <div>
+          <label for="horario_fim">Fim (opcional)</label>
+          <input id="horario_fim" name="horario_fim" type="time" value="16:00">
+        </div>
+        <div>
+          <label for="modo">Fluxo da máquina</label>
+          <select id="modo" name="modo">
+            <option value="imediato">Solicitar e Confirmar (automático)</option>
+            <option value="etapas">Iniciar em EmAnalise (2 passos)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row" style="margin-top:0.65rem;">
+        <label>
+          <input type="checkbox" name="simular_falha" value="1">
+          Simular falha de gravação (<code>falhaDeGravacao() → FalhaNoRegistro</code>)
+        </label>
+      </div>
+      <button type="submit" class="btn">Executar solicitação (solicitarSala)</button>
+    </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3>Histórico e Transições de Estado de Ocupacao</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Sala</th>
+          <th>Professor</th>
+          <th>Horário</th>
+          <th>Estado atual</th>
+          <th>Motivo / Detalhes</th>
+          <th>Transições disponíveis</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in ocupacoes %}
+          <tr>
+            <td>#{{ o.id }}</td>
+            <td><strong>{{ o.sala_identificador }}</strong></td>
+            <td>{{ o.professor }}</td>
+            <td>{{ o.horario_inicio }} – {{ o.horario_fim or '—' }}</td>
+            <td>
+              {% if o.estado == 'RegistradaOcupada' %}
+                <span class="badge badge-warning">{{ o.estado }}</span>
+              {% elif o.estado == 'EmAnalise' %}
+                <span class="badge badge-info">{{ o.estado }}</span>
+              {% elif o.estado == 'Encerrada' %}
+                <span class="badge badge-success">{{ o.estado }}</span>
+              {% elif o.estado in ('Recusada', 'FalhaNoRegistro') %}
+                <span class="badge badge-danger">{{ o.estado }}</span>
+              {% else %}
+                <span class="badge badge-muted">{{ o.estado }}</span>
+              {% endif %}
+            </td>
+            <td class="muted">{{ o.motivo or (o.encerrado_em and 'Encerrada em ' ~ o.encerrado_em) or '—' }}</td>
+            <td>
+              {% if o.estado == 'EmAnalise' %}
+                <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                  <form method="post" style="margin:0;">
+                    <input type="hidden" name="acao" value="confirmar">
+                    <input type="hidden" name="ocupacao_id" value="{{ o.id }}">
+                    <button type="submit" class="btn btn-sm btn-success">confirmarRegistro()</button>
+                  </form>
+                  <form method="post" style="margin:0;">
+                    <input type="hidden" name="acao" value="confirmar">
+                    <input type="hidden" name="ocupacao_id" value="{{ o.id }}">
+                    <input type="hidden" name="simular_falha" value="1">
+                    <button type="submit" class="btn btn-sm btn-secondary">falhaDeGravacao()</button>
+                  </form>
+                  <form method="post" style="margin:0;">
+                    <input type="hidden" name="acao" value="cancelar">
+                    <input type="hidden" name="ocupacao_id" value="{{ o.id }}">
+                    <button type="submit" class="btn btn-sm btn-danger">cancelarRegistro()</button>
+                  </form>
+                </div>
+              {% elif o.estado == 'FalhaNoRegistro' %}
+                <form method="post" style="margin:0;">
+                  <input type="hidden" name="acao" value="nova_tentativa">
+                  <input type="hidden" name="ocupacao_id" value="{{ o.id }}">
+                  <button type="submit" class="btn btn-sm">novaTentativa()</button>
+                </form>
+              {% elif o.estado == 'RegistradaOcupada' %}
+                <form method="post" style="margin:0;">
+                  <input type="hidden" name="acao" value="encerrar">
+                  <input type="hidden" name="ocupacao_id" value="{{ o.id }}">
+                  <button type="submit" class="btn btn-sm btn-success">encerrarOcupacao()</button>
+                </form>
+              {% else %}
+                <span class="muted">Estado terminal</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="muted">Nenhuma ocupação extra registrada.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

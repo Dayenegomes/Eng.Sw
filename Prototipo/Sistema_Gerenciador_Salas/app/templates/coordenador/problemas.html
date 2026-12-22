@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Coordenador — Problemas, Turnos e Histórico (RF-08/09/19){% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; align-items:center;">
+    <div>
+      <h2>Relatos de Problemas Técnicos (RF-08 e RF-09)</h2>
+      <p class="muted">Filtre ocorrências em aberto ou consulte todo o histórico para identificar problemas recorrentes.</p>
+    </div>
+    <form method="post" style="margin:0;">
+      <input type="hidden" name="acao" value="arquivar_dia">
+      <button type="submit" class="btn btn-secondary">Arquivar relatórios do dia (RF-19)</button>
+    </form>
+  </div>
+
+  <form method="get" class="form-inline" style="margin:1rem 0;">
+    <div>
+      <label for="estado">Estado</label>
+      <select id="estado" name="estado">
+        <option value="">Todos</option>
+        {% for st in estados_relato %}
+          <option value="{{ st }}" {% if st == estado_filtro %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="setor_id">Setor</label>
+      <select id="setor_id" name="setor_id">
+        <option value="">Todos</option>
+        {% for s in setores %}
+          <option value="{{ s.id }}" {% if s.id == setor_filtro %}selected{% endif %}>{{ s.identificador }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <button type="submit" class="btn">Filtrar</button>
+      <a href="{{ url_for('coordenador.problemas') }}" class="btn btn-secondary">Limpar</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Sala</th><th>Tipo</th><th>Descrição</th><th>Monitor</th><th>Prioridade</th><th>Estado</th><th>Conversa</th><th>Ação</th></tr>
+      </thead>
+      <tbody>
+        {% for r in relatos %}
+          <tr>
+            <td>#{{ r.id }}</td>
+            <td><strong>{{ r.sala_identificador }}</strong><br><span class="muted">{{ r.setor_identificador }}</span></td>
+            <td>{{ r.tipo }}</td>
+            <td>{{ r.descricao }}<br><span class="muted">{{ r.data_hora }} {% if r.arquivado %}(arquivado){% endif %}</span></td>
+            <td>{{ r.monitor_nome }}</td>
+            <td><span class="badge badge-info">{{ r.prioridade }}</span></td>
+            <td>
+              {% if r.estado == 'aberto' %}<span class="badge badge-danger">aberto</span>
+              {% elif r.estado == 'encaminhado' %}<span class="badge badge-warning">encaminhado</span>
+              {% else %}<span class="badge badge-success">resolvido</span>{% endif %}
+            </td>
+            <td>{{ r.qtd_mensagens }} msg(s) · {{ 'encerrada' if r.conversa_encerrada else 'aberta' }}</td>
+            <td><a class="btn btn-sm" href="{{ url_for('main.relato_detalhe', relato_id=r.id) }}">Responder / Tratar</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="9" class="muted">Nenhum problema registrado para os filtros selecionados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3>Turnos dos Monitores (RF-11 / RF-19)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Monitor</th><th>Setor</th><th>Data</th><th>Entrada / Saída</th><th>Kits</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for t in turnos %}
+            <tr>
+              <td>{{ t.monitor_nome }}</td>
+              <td>{{ t.setor_identificador }}</td>
+              <td>{{ t.data }}</td>
+              <td>{{ t.hora_entrada }} → {{ t.hora_saida or '—' }}</td>
+              <td>E: {{ t.contagem_entrada }} / S: {{ t.contagem_saida if t.contagem_saida is not none else '—' }}<br><span class="muted">Abertos: {{ t.kits_abertos }}</span></td>
+              <td>
+                {% if t.status == 'aberto' %}<span class="badge badge-info">aberto</span>
+                {% elif t.status == 'pendente' %}<span class="badge badge-danger">pendente</span>
+                {% else %}<span class="badge badge-success">encerrado</span>{% endif %}
+                {% if t.arquivado %}<span class="badge badge-muted">histórico</span>{% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" class="muted">Nenhum turno registrado ainda.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Achados e Perdidos (RF-14)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Objeto</th><th>Sala</th><th>Valor?</th><th>Estado</th><th>Ação</th></tr>
+        </thead>
+        <tbody>
+          {% for a in achados %}
+            <tr>
+              <td>{{ a.descricao }}<br><span class="muted">{{ a.monitor_nome }} · {{ a.data_hora }}</span></td>
+              <td>{{ a.sala_identificador }}</td>
+              <td>{{ 'Sim (valor)' if a.objeto_valor else 'Não' }}</td>
+              <td>
+                {% if a.estado == 'guardado' %}<span class="badge badge-warning">guardado</span>
+                {% else %}<span class="badge badge-success">devolvido</span>{% endif %}
+              </td>
+              <td>
+                {% if a.estado == 'guardado' %}
+                  <form method="post" style="margin:0;">
+                    <input type="hidden" name="acao" value="devolver_achado">
+                    <input type="hidden" name="achado_id" value="{{ a.id }}">
+                    <button type="submit" class="btn btn-sm btn-success">Marcar devolvido</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="muted">Nenhum objeto registrado.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

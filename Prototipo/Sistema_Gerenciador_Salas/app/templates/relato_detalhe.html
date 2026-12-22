@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Relato #{{ relato.id }} — Comunicação (RF-16){% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+    <div>
+      <h2>Relato #{{ relato.id }} — Sala {{ relato.sala_identificador }} ({{ relato.setor_identificador }})</h2>
+      <p class="muted">
+        Aberto por <strong>{{ relato.monitor_nome }}</strong> em {{ relato.data_hora }} ·
+        Tipo: <strong>{{ relato.tipo }}</strong> · Prioridade: <strong>{{ relato.prioridade }}</strong>
+      </p>
+    </div>
+    <div>
+      {% if relato.estado == 'aberto' %}
+        <span class="badge badge-danger">aberto</span>
+      {% elif relato.estado == 'encaminhado' %}
+        <span class="badge badge-warning">encaminhado</span>
+      {% else %}
+        <span class="badge badge-success">resolvido</span>
+      {% endif %}
+      {% if relato.conversa_encerrada %}
+        <span class="badge badge-muted">Conversa encerrada</span>
+      {% else %}
+        <span class="badge badge-info">Conversa em aberto</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="alert alert-info" style="margin-top:0.75rem;">
+    <strong>Descrição do problema:</strong> {{ relato.descricao }}
+  </div>
+
+  {% if current_user.papel == 'coordenador' %}
+    <form method="post" class="form-inline" style="margin-bottom:1rem;">
+      <input type="hidden" name="acao" value="atualizar_estado">
+      <div>
+        <label for="estado">Atualizar estado do relato (SD-02)</label>
+        <select id="estado" name="estado">
+          {% for st in estados_relato %}
+            <option value="{{ st }}" {% if st == relato.estado %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>
+          <input type="checkbox" name="encerrar_conversa" value="1" {% if relato.conversa_encerrada %}checked disabled{% endif %}>
+          Encerrar conversa (RF-16)
+        </label>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-secondary">Salvar situação</button>
+      </div>
+    </form>
+  {% endif %}
+
+  <h3>Canal de Comunicação (RF-16)</h3>
+  <div class="chat-box">
+    {% if mensagens %}
+      {% for m in mensagens %}
+        <div class="chat-msg {% if m.autor_papel == 'coordenador' %}coord{% endif %}">
+          <div style="display:flex; justify-content:space-between; font-size:0.82rem;">
+            <strong>{{ m.autor_nome }} ({{ m.autor_papel }})</strong>
+            <span class="muted">{{ m.data_hora }}</span>
+          </div>
+          <div style="margin-top:0.25rem;">{{ m.texto }}</div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="muted">Nenhuma mensagem trocada ainda.</p>
+    {% endif %}
+  </div>
+
+  {% if not relato.conversa_encerrada %}
+    <form method="post">
+      <input type="hidden" name="acao" value="mensagem">
+      <div class="form-row">
+        <label for="texto">Nova resposta / comentário</label>
+        <textarea id="texto" name="texto" required placeholder="Escreva sua mensagem para {{ 'o monitor' if current_user.papel == 'coordenador' else 'a coordenação' }}..."></textarea>
+      </div>
+      <button type="submit" class="btn">Enviar mensagem</button>
+    </form>
+  {% else %}
+    <div class="alert alert-warning">A coordenação encerrou esta conversa.</div>
+  {% endif %}
+</div>
+{% endblock %}

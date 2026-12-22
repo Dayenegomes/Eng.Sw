@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Monitor — Setor e Salas (RF-05 / RF-13){% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; align-items:center;">
+    <div>
+      <h2>
+        {% if setor %}
+          {{ setor.identificador }} ({{ setor.blocos }})
+        {% else %}
+          Nenhum setor associado
+        {% endif %}
+      </h2>
+      <p class="muted">
+        Visualização de status das salas do setor (RF-05) e conferência de fechamento pela tabela T-02 (RF-13).
+      </p>
+    </div>
+    <div>
+      {% if turno_aberto %}
+        <span class="badge badge-success">Turno aberto às {{ turno_aberto.hora_entrada }}</span>
+      {% else %}
+        <span class="badge badge-warning">Turno fechado</span>
+        <a class="btn btn-sm" href="{{ url_for('monitor.turno') }}">Abrir turno (RF-11)</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if setor %}
+  {% if salas %}
+    <div class="grid-3">
+      {% for s in salas %}
+        <div class="room-card status-{{ s.status | replace(' ', '-') }}">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:1.1rem;">{{ s.identificador }}</strong>
+            {% if s.status == 'livre' %}
+              <span class="badge badge-success">livre</span>
+            {% elif s.status == 'ocupada' %}
+              <span class="badge badge-warning">ocupada</span>
+            {% elif s.status == 'fechada' %}
+              <span class="badge badge-muted">fechada</span>
+            {% else %}
+              <span class="badge badge-danger">com problema</span>
+            {% endif %}
+          </div>
+          <div class="muted">{{ s.localizacao }}</div>
+
+          {% if s.professor_presente %}
+            <div><strong>Professor:</strong> {{ s.professor_presente }} ({{ s.horario_inicio }})</div>
+          {% else %}
+            <div class="muted">Sem professor registrado agora.</div>
+          {% endif %}
+
+          {% if s.relato_aberto %}
+            <div style="font-size:0.82rem; color:#b91c1c;">
+              Relato #{{ s.relato_aberto.id }} ({{ s.relato_aberto.estado }}): {{ s.relato_aberto.tipo }}
+            </div>
+          {% endif %}
+
+          {% if turno_aberto %}
+            <div style="margin-top:auto; padding-top:0.4rem;">
+              {% if s.status == 'fechada' %}
+                <form method="post" style="margin:0;">
+                  <input type="hidden" name="acao" value="abrir_sala">
+                  <input type="hidden" name="sala_id" value="{{ s.id }}">
+                  <button type="submit" class="btn btn-sm btn-secondary" style="width:100%;">Abrir sala</button>
+                </form>
+              {% else %}
+                <details>
+                  <summary>Registrar fechamento (RF-13 / T-02)</summary>
+                  <form method="post" style="margin-top:0.6rem;">
+                    <input type="hidden" name="acao" value="fechar_sala">
+                    <input type="hidden" name="sala_id" value="{{ s.id }}">
+
+                    <div class="form-row">
+                      <label>Professor ainda na sala?</label>
+                      <select name="professor_na_sala">
+                        <option value="nao" selected>Não</option>
+                        <option value="sim">Sim</option>
+                      </select>
+                    </div>
+                    <div class="form-row">
+                      <label>Ar-condicionado ligado?</label>
+                      <select name="ar_ligado">
+                        <option value="nao" selected>Não (desligado)</option>
+                        <option value="sim">Sim</option>
+                      </select>
+                    </div>
+                    <div class="form-row">
+                      <label>Datashow ligado?</label>
+                      <select name="datashow_ligado">
+                        <option value="nao" selected>Não (desligado)</option>
+                        <option value="sim">Sim</option>
+                      </select>
+                    </div>
+                    <div class="form-row">
+                      <label>
+                        <input type="checkbox" name="alunos_sem_professor" value="sim">
+                        Alunos na sala sem professor (P-09)
+                      </label>
+                    </div>
+                    <div class="form-row">
+                      <input type="text" name="observacao" placeholder="Observação opcional">
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-success" style="width:100%;">Confirmar fechamento</button>
+                  </form>
+                </details>
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card">
+      <p class="muted">Não há salas cadastradas neste setor.</p>
+    </div>
+  {% endif %}
+{% else %}
+  <div class="card">
+    <p>Solicite à Coordenação a sua associação a um setor (RF-20) para visualizar as salas.</p>
+  </div>
+{% endif %}
+{% endblock %}

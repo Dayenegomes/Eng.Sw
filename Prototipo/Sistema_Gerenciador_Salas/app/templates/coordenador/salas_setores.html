@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Coordenador — Salas e Setores (RF-03){% endblock %}
+{% block content %}
+<div class="grid-2">
+  <div class="card">
+    <h3>Cadastrar / Atualizar Setor (RF-03)</h3>
+    <p class="muted">Cada setor agrupa de 10 a 12 salas (até dois blocos) e define a quantidade de kits de aula do bloco.</p>
+    <form method="post">
+      <input type="hidden" name="acao" value="salvar_setor">
+      <div class="form-row">
+        <label for="identificador_setor">Identificador do setor</label>
+        <input id="identificador_setor" name="identificador" type="text" required placeholder="ex.: Setor 03">
+      </div>
+      <div class="form-row">
+        <label for="blocos">Blocos abrangidos</label>
+        <input id="blocos" name="blocos" type="text" required placeholder="ex.: Bloco C / Bloco D">
+      </div>
+      <div class="form-row">
+        <label for="qtd_kits">Quantidade de kits de aula</label>
+        <input id="qtd_kits" name="qtd_kits" type="number" min="0" required value="10">
+      </div>
+      <button type="submit" class="btn">Salvar setor</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Cadastrar / Editar Sala (RF-03)</h3>
+    <form method="post">
+      <input type="hidden" name="acao" value="salvar_sala">
+      <div class="form-row">
+        <label for="identificador_sala">Identificador da sala</label>
+        <input id="identificador_sala" name="identificador" type="text" required placeholder="ex.: AP-11">
+      </div>
+      <div class="form-row">
+        <label for="localizacao">Localização</label>
+        <input id="localizacao" name="localizacao" type="text" required placeholder="ex.: Bloco AP - 1º Andar">
+      </div>
+      <div class="form-row">
+        <label for="setor_id">Setor</label>
+        <select id="setor_id" name="setor_id" required>
+          {% for st in setores %}
+            <option value="{{ st.id }}">{{ st.identificador }} ({{ st.blocos }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="status">Status operacional</label>
+        <select id="status" name="status">
+          {% for st in status_sala %}
+            <option value="{{ st }}">{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn">Salvar sala</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Setores Cadastrados</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Setor</th><th>Blocos</th><th>Salas</th><th>Kits do bloco</th><th>Monitor responsável atual</th></tr>
+      </thead>
+      <tbody>
+        {% for st in setores %}
+          <tr>
+            <td><strong>{{ st.identificador }}</strong></td>
+            <td>{{ st.blocos }}</td>
+            <td>{{ st.total_salas }}</td>
+            <td>{{ st.qtd_kits }}</td>
+            <td>{{ st.monitor_nome or 'Sem monitor associado' }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Salas Cadastradas</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Sala</th><th>Localização</th><th>Setor</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for s in salas %}
+          <tr>
+            <td><strong>{{ s.identificador }}</strong></td>
+            <td>{{ s.localizacao }}</td>
+            <td>{{ s.setor_identificador }}</td>
+            <td><span class="badge badge-info">{{ s.status }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

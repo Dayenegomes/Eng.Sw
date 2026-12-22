@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Monitor — Histórico (RF-19){% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Histórico de Turnos (RF-11 / RF-19)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Setor</th><th>Data</th><th>Entrada / Saída</th><th>Kits (E / S)</th><th>Status</th><th>Arquivo</th></tr>
+      </thead>
+      <tbody>
+        {% for t in turnos %}
+          <tr>
+            <td>{{ t.setor_identificador }}</td>
+            <td>{{ t.data }}</td>
+            <td>{{ t.hora_entrada }} → {{ t.hora_saida or '—' }}</td>
+            <td>{{ t.contagem_entrada }} / {{ t.contagem_saida if t.contagem_saida is not none else '—' }}</td>
+            <td>
+              {% if t.status == 'aberto' %}<span class="badge badge-info">aberto</span>
+              {% elif t.status == 'pendente' %}<span class="badge badge-danger">pendente</span>
+              {% else %}<span class="badge badge-success">encerrado</span>{% endif %}
+            </td>
+            <td>{{ 'Arquivado' if t.arquivado else 'Dia atual' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="muted">Nenhum turno registrado ainda.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Histórico de Relatos Enviados</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Sala</th><th>Tipo</th><th>Descrição</th><th>Estado</th><th>Ação</th></tr>
+      </thead>
+      <tbody>
+        {% for r in relatos %}
+          <tr>
+            <td>#{{ r.id }}</td>
+            <td>{{ r.sala_identificador }}</td>
+            <td>{{ r.tipo }}</td>
+            <td>{{ r.descricao }}</td>
+            <td>{{ r.estado }}</td>
+            <td><a class="btn btn-sm" href="{{ url_for('main.relato_detalhe', relato_id=r.id) }}">Ver conversa</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="muted">Nenhum relato no histórico.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Coordenador — Alocar Disciplinas (RF-01){% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Alocar Disciplinas no Cronograma Semestral (RF-01 / UC-01 / SD-03)</h2>
+  <p class="muted">
+    Intervalos são tratados como <code>[início, fim)</code> (fim exclusivo — HU-01/CA3): uma aula pode começar exatamente quando a anterior termina.
+  </p>
+
+  <form method="post">
+    <div class="form-inline">
+      <div>
+        <label for="semestre">Semestre</label>
+        <input id="semestre" name="semestre" type="text" required value="2026.4">
+      </div>
+      <div>
+        <label for="disciplina">Disciplina</label>
+        <input id="disciplina" name="disciplina" type="text" required placeholder="ex.: Cálculo I">
+      </div>
+      <div>
+        <label for="professor_nome">Professor</label>
+        <input id="professor_nome" name="professor_nome" type="text" required placeholder="ex.: Prof. Carlos Alberto">
+      </div>
+      <div>
+        <label for="sala_id">Sala</label>
+        <select id="sala_id" name="sala_id" required>
+          {% for s in salas %}
+            <option value="{{ s.id }}">{{ s.identificador }} ({{ s.setor_identificador }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="dia_semana">Dia da semana</label>
+        <select id="dia_semana" name="dia_semana" required>
+          {% for d in dias_semana %}
+            <option value="{{ d }}" {% if d == 'Quarta' %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="hora_inicio">Início</label>
+        <input id="hora_inicio" name="hora_inicio" type="time" required value="10:00">
+      </div>
+      <div>
+        <label for="hora_fim">Fim</label>
+        <input id="hora_fim" name="hora_fim" type="time" required value="12:00">
+      </div>
+      <div>
+        <button type="submit" class="btn">Alocar</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Cronograma Semestral Atual</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Semestre</th>
+          <th>Dia</th>
+          <th>Horário</th>
+          <th>Sala</th>
+          <th>Setor</th>
+          <th>Disciplina</th>
+          <th>Professor</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in alocacoes %}
+          <tr>
+            <td>{{ a.semestre }}</td>
+            <td>{{ a.dia_semana }}</td>
+            <td><strong>{{ a.hora_inicio }} – {{ a.hora_fim }}</strong></td>
+            <td><span class="badge badge-info">{{ a.sala_identificador }}</span></td>
+            <td>{{ a.setor_identificador }}</td>
+            <td>{{ a.disciplina }}</td>
+            <td>{{ a.professor_nome }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="muted">Nenhuma alocação registrada.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

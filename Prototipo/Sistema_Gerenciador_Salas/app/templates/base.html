@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Sistema Gerenciador de Salas — ITEC/UFPA{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div>
+        Sistema Gerenciador de Salas
+        <div class="brand-sub">ITEC / FCT · UFPA · Protótipo Equipe 04</div>
+      </div>
+    </div>
+
+    {% if current_user %}
+      <nav class="nav-links">
+        {% if current_user.papel == 'mantenedor' %}
+          <a href="{{ url_for('mantenedor.painel') }}">Painel do Mantenedor</a>
+        {% elif current_user.papel == 'coordenador' %}
+          <a href="{{ url_for('coordenador.cronograma') }}">Cronograma (RF-01)</a>
+          <a href="{{ url_for('coordenador.salas_setores') }}">Salas e Setores (RF-03)</a>
+          <a href="{{ url_for('coordenador.monitores') }}">Monitores e Rodízio (RF-07/20)</a>
+          <a href="{{ url_for('coordenador.problemas') }}">Problemas e Turnos (RF-08/09)</a>
+        {% elif current_user.papel == 'monitor' %}
+          <a href="{{ url_for('monitor.setor') }}">Setor e Salas (RF-05/13)</a>
+          <a href="{{ url_for('monitor.turno') }}">Turno, Kits e Achados (RF-11/12/14)</a>
+          <a href="{{ url_for('monitor.ocupacoes') }}">Ocupações Extras (RF-17)</a>
+          <a href="{{ url_for('monitor.problemas') }}">
+            Problemas (RF-15/16)
+            {% if pendencias_monitor > 0 %}
+              <span class="badge badge-warning">{{ pendencias_monitor }}</span>
+            {% endif %}
+          </a>
+          <a href="{{ url_for('monitor.historico') }}">Histórico</a>
+        {% elif current_user.papel == 'professor' %}
+          <a href="{{ url_for('professor.cronograma') }}">Consultar Cronograma (RF-04)</a>
+        {% endif %}
+      </nav>
+
+      <div class="user-box">
+        <span>{{ current_user.nome }}</span>
+        <span class="role-pill">{{ current_user.papel }}</span>
+        <form method="post" action="{{ url_for('main.logout') }}" style="margin:0;">
+          <button type="submit" class="btn btn-sm btn-outline">Sair</button>
+        </form>
+      </div>
+    {% endif %}
+  </header>
+
+  <main class="container">
+    {% if current_user and current_user.papel == 'monitor' and pendencias_monitor > 0 %}
+      <div class="pending-banner">
+        <div>
+          <strong>Aviso de pendência (RNF-01):</strong>
+          Você possui <strong>{{ pendencias_monitor }}</strong> relato(s) em andamento ou conversa em aberto com a Coordenação.
+        </div>
+        <a class="btn btn-sm" href="{{ url_for('monitor.problemas') }}">Ver relatos pendentes</a>
+      </div>
+    {% endif %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

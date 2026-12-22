@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Professor — Consultar Cronograma (RF-04){% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Consultar Cronograma de Salas (RF-04 / UC-02 / SD-04)</h2>
+  <p class="muted">Filtre por semestre, disciplina, sala, dia ou período para localizar sua sala designada em poucos passos (RNF-04).</p>
+
+  <form method="get" class="form-inline" style="margin-bottom:1rem;">
+    <div>
+      <label for="semestre">Semestre</label>
+      <select id="semestre" name="semestre">
+        <option value="">Todos</option>
+        {% for sem in semestres %}
+          <option value="{{ sem }}" {% if sem == filtros.semestre %}selected{% endif %}>{{ sem }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="disciplina">Disciplina</label>
+      <input id="disciplina" name="disciplina" type="text" value="{{ filtros.disciplina }}" placeholder="ex.: Física">
+    </div>
+    <div>
+      <label for="sala_id">Sala</label>
+      <select id="sala_id" name="sala_id">
+        <option value="">Todas</option>
+        {% for s in salas %}
+          <option value="{{ s.id }}" {% if s.id == filtros.sala_id %}selected{% endif %}>{{ s.identificador }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="dia_semana">Dia</label>
+      <select id="dia_semana" name="dia_semana">
+        <option value="">Todos</option>
+        {% for d in dias_semana %}
+          <option value="{{ d }}" {% if d == filtros.dia_semana %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="periodo">Período</label>
+      <select id="periodo" name="periodo">
+        <option value="">Todos</option>
+        <option value="manha" {% if filtros.periodo == 'manha' %}selected{% endif %}>Manhã (&lt; 12:00)</option>
+        <option value="tarde" {% if filtros.periodo == 'tarde' %}selected{% endif %}>Tarde (12:00–17:59)</option>
+        <option value="noite" {% if filtros.periodo == 'noite' %}selected{% endif %}>Noite (&ge; 18:00)</option>
+      </select>
+    </div>
+    <div>
+      <button type="submit" class="btn">Consultar</button>
+      <a href="{{ url_for('professor.cronograma') }}" class="btn btn-secondary">Limpar</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Semestre</th>
+          <th>Dia</th>
+          <th>Horário</th>
+          <th>Sala</th>
+          <th>Localização</th>
+          <th>Disciplina</th>
+          <th>Professor</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in alocacoes %}
+          <tr>
+            <td>{{ a.semestre }}</td>
+            <td>{{ a.dia_semana }}</td>
+            <td><strong>{{ a.hora_inicio }} – {{ a.hora_fim }}</strong></td>
+            <td><span class="badge badge-info">{{ a.sala_identificador }}</span></td>
+            <td>{{ a.setor_identificador }} · {{ a.localizacao }}</td>
+            <td>{{ a.disciplina }}</td>
+            <td>{{ a.professor_nome }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="muted">Não há alocação para os filtros selecionados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

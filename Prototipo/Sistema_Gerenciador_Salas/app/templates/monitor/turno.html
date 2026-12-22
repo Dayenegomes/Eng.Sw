@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Monitor — Turno, Kits e Achados (RF-11/12/14){% endblock %}
+{% block content %}
+{% if not setor %}
+  <div class="card">
+    <h2>Você não possui setor associado</h2>
+    <p class="muted">Peça à Coordenação para associá-lo a um setor antes de abrir o turno.</p>
+  </div>
+{% elif not turno_aberto %}
+  <div class="card" style="max-width:560px;">
+    <h2>Registrar Entrada no Turno (RF-11 / SD-05)</h2>
+    <p class="muted">
+      Setor: <strong>{{ setor.identificador }}</strong> ({{ setor.blocos }}) ·
+      Capacidade do bloco: <strong>{{ setor.qtd_kits }}</strong> kits.
+      {% if ultimo_turno %}
+        <br>Último turno encerrado com <strong>{{ ultimo_turno.contagem_saida }}</strong> kit(s).
+      {% endif %}
+    </p>
+    <form method="post">
+      <input type="hidden" name="acao" value="entrada_turno">
+      <div class="form-row">
+        <label for="chaves_recebidas">Chaves e controles recebidos</label>
+        <input id="chaves_recebidas" name="chaves_recebidas" type="text" required value="Molho {{ setor.identificador }} + 10 controles">
+      </div>
+      <div class="form-row">
+        <label for="contagem_entrada">Contagem inicial de kits de aula</label>
+        <input id="contagem_entrada" name="contagem_entrada" type="number" min="0" required value="{{ ultimo_turno.contagem_saida if ultimo_turno else setor.qtd_kits }}">
+      </div>
+      <div class="form-row">
+        <label>
+          <input type="checkbox" name="confirmar_divergencia" value="1">
+          Confirmar divergência caso a contagem seja diferente da saída do turno anterior
+        </label>
+      </div>
+      <button type="submit" class="btn btn-success">Abrir turno</button>
+    </form>
+  </div>
+{% else %}
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; align-items:center;">
+      <div>
+        <h2>Turno Aberto — {{ setor.identificador }}</h2>
+        <p class="muted">
+          Entrada em {{ turno_aberto.data }} às <strong>{{ turno_aberto.hora_entrada }}</strong> ·
+          Contagem inicial: <strong>{{ turno_aberto.contagem_entrada }}</strong> kits ·
+          Empréstimos em aberto: <strong>{{ kits_em_aberto }} / {{ setor.qtd_kits }}</strong> ·
+          Esperado na saída: <strong>{{ [0, turno_aberto.contagem_entrada - kits_em_aberto] | max }}</strong>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- RF-12: Empréstimo e Devolução de Kits -->
+    <div class="card">
+      <h3>Emprestar Kit de Aula (RF-12 / HU-21)</h3>
+      <p class="muted">1 apagador + 2 canetas. Limite do bloco: {{ kits_em_aberto }}/{{ setor.qtd_kits }} em aberto.</p>
+      <form method="post">
+        <input type="hidden" name="acao" value="emprestar_kit">
+        <div class="form-row">
+          <label for="professor">Nome do professor</label>
+          <input id="professor" name="professor" type="text" required placeholder="ex.: Prof. Carlos Alberto">
+        </div>
+        <div class="form-row">
+          <label for="sala_id_kit">Sala</label>
+          <select id="sala_id_kit" name="sala_id" required>
+            {% for s in salas %}
+              <option value="{{ s.id }}">{{ s.identificador }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="notas">Notas (opcional)</label>
+          <input id="notas" name="notas" type="text" placeholder="ex.: pincel azul falhando">
+        </div>
+        <button type="submit" class="btn">Registrar empréstimo</button>
+      </form>
+
+      <h4 style="margin-top:1.2rem;">Kits do Turno</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Professor</th><th>Sala</th><th>Estado</th><th>Ação</th></tr>
+          </thead>
+          <tbody>
+            {% for e in emprestimos %}
+              <tr>
+                <td>{{ e.professor }}<br><span class="muted">{{ e.data_hora_emprestimo }}</span></td>
+                <td>{{ e.sala_identificador }}</td>
+                <td>
+                  {% if e.estado == 'emprestado' %}
+                    <span class="badge badge-warning">emprestado</span>
+                  {% else %}
+                    <span class="badge badge-success">devolvido</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if e.estado == 'emprestado' %}
+                    <form method="post" style="margin:0;">
+                      <input type="hidden" name="acao" value="devolver_kit">
+                      <input type="hidden" name="emprestimo_id" value="{{ e.id }}">
+                      <button type="submit" class="btn btn-sm btn-success">Marcar devolvido</button>
+                    </form>
+                  {% else %}
+                    <span class="muted">{{ e.data_hora_devolucao }}</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="muted">Nenhum empréstimo neste turno.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- RF-14: Achados e Perdidos + RF-11 Saída do Turno -->
+    <div>
+      <div class="card">
+        <h3>Registrar Achados e Perdidos (RF-14)</h3>
+        <form method="post">
+          <input type="hidden" name="acao" value="achado_perdido">
+          <div class="form-row">
+            <label for="sala_id_achado">Sala onde foi encontrado</label>
+            <select id="sala_id_achado" name="sala_id" required>
+              {% for s in salas %}
+                <option value="{{ s.id }}">{{ s.identificador }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="descricao">Descrição do objeto (obrigatória)</label>
+            <input id="descricao" name="descricao" type="text" required placeholder="ex.: Garrafa térmica azul / Celular">
+          </div>
+          <div class="form-row">
+            <label>
+              <input type="checkbox" name="objeto_valor" value="sim">
+              Objeto de valor
+            </label>
+          </div>
+          <button type="submit" class="btn">Registrar achado</button>
+        </form>
+
+        {% if achados %}
+          <ul style="margin-top:0.85rem; padding-left:1.2rem; font-size:0.88rem;">
+            {% for a in achados %}
+              <li>
+                <strong>{{ a.sala_identificador }}</strong>: {{ a.descricao }}
+                {% if a.objeto_valor %}<span class="badge badge-danger">Valor</span>{% endif %}
+                <span class="badge badge-warning">{{ a.estado }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h3>Encerrar Turno — Saída (RF-11 / Tabela T-01)</h3>
+        <p class="muted">
+          O sistema exige que todas as salas do setor estejam fechadas (RF-13) e valida a contagem esperada
+          (<code>entrada − empréstimos em aberto</code>).
+        </p>
+        <form method="post">
+          <input type="hidden" name="acao" value="saida_turno">
+          <div class="form-row">
+            <label for="chaves_devolvidas">Chaves e controles devolvidos</label>
+            <input id="chaves_devolvidas" name="chaves_devolvidas" type="text" required value="{{ turno_aberto.chaves_recebidas }}">
+          </div>
+          <div class="form-row">
+            <label for="contagem_saida">Contagem final de kits</label>
+            <input id="contagem_saida" name="contagem_saida" type="number" min="0" required value="{{ [0, turno_aberto.contagem_entrada - kits_em_aberto] | max }}">
+          </div>
+          <div class="form-row">
+            <label for="justificativa_saida">Justificativa (obrigatória se contagem divergir da esperada)</label>
+            <textarea id="justificativa_saida" name="justificativa_saida" placeholder="Informe o motivo em caso de kit faltante ou excedente..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-danger">Registrar saída e encerrar turno</button>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

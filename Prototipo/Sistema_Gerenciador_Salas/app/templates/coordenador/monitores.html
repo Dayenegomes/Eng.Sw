@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Coordenador — Monitores e Rodízio (RF-07/18/20){% endblock %}
+{% block content %}
+<div class="grid-2">
+  <div class="card">
+    <h3>Fornecer Credencial a Monitor (RF-07)</h3>
+    <p class="muted">Se já existir usuário com o mesmo nome de login, o sistema recusa o registro.</p>
+    <form method="post">
+      <input type="hidden" name="acao" value="criar_monitor">
+      <div class="form-row">
+        <label for="username">Nome de usuário (único, alfanumérico)</label>
+        <input id="username" name="username" type="text" required placeholder="ex.: monitor.joao">
+      </div>
+      <div class="form-row">
+        <label for="nome">Nome completo</label>
+        <input id="nome" name="nome" type="text" required placeholder="ex.: João Pedro">
+      </div>
+      <div class="form-row">
+        <label for="senha">Senha</label>
+        <input id="senha" name="senha" type="password" required>
+      </div>
+      <button type="submit" class="btn">Cadastrar monitor</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Trocar Monitor de Bloco / Setor (RF-20)</h3>
+    <p class="muted">Registra o rodízio manual de monitores (a cada duas semanas).</p>
+    <form method="post">
+      <input type="hidden" name="acao" value="trocar_setor">
+      <div class="form-row">
+        <label for="monitor_id">Monitor ativo</label>
+        <select id="monitor_id" name="monitor_id" required>
+          {% for m in monitores if m.ativo %}
+            <option value="{{ m.id }}">{{ m.nome }} ({{ m.setor_atual or 'Sem setor' }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="setor_id">Setor de destino</label>
+        <select id="setor_id" name="setor_id" required>
+          {% for st in setores %}
+            <option value="{{ st.id }}">{{ st.identificador }} — {{ st.blocos }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="data_inicio">Data de início</label>
+        <input id="data_inicio" name="data_inicio" type="date" value="2026-12-15">
+      </div>
+      <button type="submit" class="btn">Associar ao setor</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Monitores Cadastrados (RF-18)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Usuário</th><th>Nome</th><th>Setor atual</th><th>Situação</th><th>Ação</th></tr>
+      </thead>
+      <tbody>
+        {% for m in monitores %}
+          <tr>
+            <td><code>{{ m.username }}</code></td>
+            <td>{{ m.nome }}</td>
+            <td>{{ m.setor_atual or '—' }}</td>
+            <td>
+              {% if m.ativo %}
+                <span class="badge badge-success">Ativo</span>
+              {% else %}
+                <span class="badge badge-muted">Inativo (sem senha)</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if m.ativo %}
+                <form method="post" style="margin:0;">
+                  <input type="hidden" name="acao" value="retirar_acesso">
+                  <input type="hidden" name="monitor_id" value="{{ m.id }}">
+                  <button type="submit" class="btn btn-sm btn-danger">Retirar acesso (RF-18)</button>
+                </form>
+              {% else %}
+                <span class="muted">Histórico preservado</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Histórico de Rodízio de Setores</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Monitor</th><th>Setor</th><th>Início</th><th>Fim</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rotatividade %}
+          <tr>
+            <td>{{ r.monitor_nome }}</td>
+            <td>{{ r.setor_identificador }}</td>
+            <td>{{ r.data_inicio }}</td>
+            <td>{{ r.data_fim or 'Atual' }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Monitor — Relatar Problemas Técnicos (RF-15 / RF-16){% endblock %}
+{% block content %}
+<div class="grid-2">
+  <div class="card">
+    <h3>Relatar Problema Técnico da Sala (RF-15 / SD-02 / HU-20)</h3>
+    {% if not turno_aberto %}
+      <div class="alert alert-warning">
+        Abra o turno em <a href="{{ url_for('monitor.turno') }}">Turno e Kits</a> para enviar relatos.
+      </div>
+    {% elif not salas %}
+      <div class="alert alert-warning">Nenhuma sala cadastrada no seu setor.</div>
+    {% else %}
+      <form method="post">
+        <div class="form-row">
+          <label for="sala_id">Sala do seu setor ({{ setor.identificador }})</label>
+          <select id="sala_id" name="sala_id" required>
+            {% for s in salas %}
+              <option value="{{ s.id }}">{{ s.identificador }} ({{ s.localizacao }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="tipo">Tipo do problema</label>
+          <select id="tipo" name="tipo" required>
+            {% for t in tipos_problema %}
+              <option value="{{ t }}">{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="prioridade">Prioridade</label>
+          <select id="prioridade" name="prioridade">
+            {% for p in prioridades %}
+              <option value="{{ p }}" {% if p == 'media' %}selected{% endif %}>{{ p }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="descricao">Descrição detalhada</label>
+          <textarea id="descricao" name="descricao" required placeholder="ex.: ar-condicionado vazando próximo ao quadro"></textarea>
+        </div>
+        <div class="form-row">
+          <label>
+            <input type="checkbox" name="marcar_sala" value="1">
+            Alterar status operacional da sala para <code>com problema</code>
+          </label>
+        </div>
+        <button type="submit" class="btn">Enviar relato à Coordenação</button>
+      </form>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3>Meus Relatos e Comunicação (RF-16 / RNF-01)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Sala / Tipo</th><th>Estado</th><th>Conversa</th><th>Ação</th></tr>
+        </thead>
+        <tbody>
+          {% for r in relatos %}
+            <tr>
+              <td>#{{ r.id }}</td>
+              <td>
+                <strong>{{ r.sala_identificador }}</strong> · {{ r.tipo }}<br>
+                <span class="muted">{{ r.descricao }}</span>
+              </td>
+              <td>
+                {% if r.estado == 'aberto' %}<span class="badge badge-danger">aberto</span>
+                {% elif r.estado == 'encaminhado' %}<span class="badge badge-warning">encaminhado</span>
+                {% else %}<span class="badge badge-success">resolvido</span>{% endif %}
+              </td>
+              <td>
+                {{ r.qtd_mensagens }} msg(s)<br>
+                <span class="muted">{{ 'encerrada' if r.conversa_encerrada else 'em aberto' }}</span>
+              </td>
+              <td>
+                <a class="btn btn-sm" href="{{ url_for('main.relato_detalhe', relato_id=r.id) }}">Abrir conversa</a>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="muted">Nenhum relato enviado ainda.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

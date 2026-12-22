@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Login — Sistema Gerenciador de Salas{% endblock %}
+{% block content %}
+<div class="login-wrapper">
+  <div class="card">
+    <h2>Acesso ao Sistema</h2>
+    <p class="muted">Autenticação obrigatória por papel (RNF-02): Mantenedor, Coordenador, Monitor ou Professor.</p>
+
+    <form method="post">
+      <div class="form-row">
+        <label for="username">Nome de usuário</label>
+        <input id="username" name="username" type="text" required autofocus placeholder="ex.: monitor.ana">
+      </div>
+      <div class="form-row">
+        <label for="password">Senha</label>
+        <input id="password" name="password" type="password" required placeholder="••••">
+      </div>
+      <button type="submit" class="btn" style="width:100%;">Entrar</button>
+    </form>
+
+    <div class="demo-accounts">
+      <strong>Contas pré-cadastradas para testar os 4 papéis (senha padrão: <code>1234</code>):</strong>
+      <ul style="margin:0.4rem 0 0; padding-left:1.2rem;">
+        <li><strong>Mantenedor:</strong> <code>mantenedor</code></li>
+        <li><strong>Coordenador:</strong> <code>coord.victor</code></li>
+        <li><strong>Monitor (Setor 01):</strong> <code>monitor.ana</code></li>
+        <li><strong>Monitor (Setor 02):</strong> <code>monitor.lucas</code></li>
+        <li><strong>Professor:</strong> <code>prof.carlos</code></li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
