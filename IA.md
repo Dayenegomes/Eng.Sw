@@ -6,4 +6,4 @@
 |---|---|---|---|
 | Claude | 10 | Para ajudar a elaborar melhor as perguntas. | As perguntas estavam rasas e confusas |
 | Claude | 8 | Para checar se as informações estavam todas de acordo com o que foi escrito | 
-| Antigravity | Para desenvolver o Protótipo |
+| Antigravity | | Para desenvolver o Protótipo |
